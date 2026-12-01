@@ -26,6 +26,10 @@ class Listausuarios : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!SesionUsuario.esSudo) {
+            finish()
+            return
+        }
         setContentView(R.layout.activity_listausuarios)
 
         recyclerView = findViewById(R.id.rvUsuarios) // Asegúrate de que en tu XML este ID sea rvUsuarios
@@ -50,6 +54,7 @@ class Listausuarios : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
         cargarUsuariosLocales()
 
         if (hayInternet()) {

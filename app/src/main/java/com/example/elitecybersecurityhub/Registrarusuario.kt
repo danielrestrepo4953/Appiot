@@ -46,6 +46,10 @@ class Registrarusuario : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (origen != "login" && !SesionUsuario.esSudo) {
+            finish()
+            return
+        }
         enableEdgeToEdge()
         setContentView(R.layout.activity_registrarusuario)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
@@ -107,6 +111,7 @@ class Registrarusuario : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
         // Al volver a entrar a la actividad, si hay internet, sincronizamos pendientes
         if (hayInternet()) {
             sincronizarPendientesLocales()

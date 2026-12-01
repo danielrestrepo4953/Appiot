@@ -17,6 +17,10 @@ private lateinit var listarbtn: Button
 class Gestionusuarios : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!SesionUsuario.esSudo) {
+            finish()
+            return
+        }
         enableEdgeToEdge()
         setContentView(R.layout.activity_gestionusuarios)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
