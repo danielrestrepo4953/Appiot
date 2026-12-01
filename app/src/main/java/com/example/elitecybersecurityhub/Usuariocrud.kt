@@ -31,6 +31,10 @@ class Usuariocrud : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!SesionUsuario.esSudo) {
+            finish()
+            return
+        }
         enableEdgeToEdge()
         setContentView(R.layout.activity_usuariocrud)
 

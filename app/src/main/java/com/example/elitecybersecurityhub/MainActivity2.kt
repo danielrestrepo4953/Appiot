@@ -71,16 +71,19 @@ class MainActivity2 : AppCompatActivity() {
                 .show()
         }
 
-        fun mostrarCargando()
+        fun mostrarCargando(rol: String)
         {
             val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
             pDialog.titleText = "Cargando..."
             pDialog.setCancelable(false)
             pDialog.show()
             Handler(Looper.getMainLooper()).postDelayed({
+                if (isFinishing || isDestroyed) return@postDelayed
                 pDialog.dismissWithAnimation()
-                val intent = Intent(this, Menuprincipal::class.java)
-                startActivity(intent)
+                SesionUsuario.iniciar(rol)
+                startActivity(Intent(this, Menuprincipal::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                })
 
             }, 3000) // 3000 milisegundos = 3 segundos
         }
@@ -145,12 +148,11 @@ class MainActivity2 : AppCompatActivity() {
                 Request.Method.GET, url, null,
                 { response ->
                     try {
-                        val estado = response.getString("estado")
-                        if (estado == "0" || estado.lowercase() == "false" || estado.toIntOrNull() == 0) {
-                            mostrarErrorEstado()
+                        if (isFinishing || isDestroyed) return@JsonObjectRequest
+                        if (response.getString("estado") == "1") {
+                            mostrarCargando(response.optString("rol"))
                         } else {
-
-                            mostrarCargando()
+                            mostrarErrorEstado()
                         }
                     } catch (e: JSONException) {
                         e.printStackTrace()
