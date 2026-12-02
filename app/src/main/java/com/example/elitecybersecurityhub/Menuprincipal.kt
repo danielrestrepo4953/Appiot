@@ -1,6 +1,7 @@
 package com.example.elitecybersecurityhub
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -27,6 +28,23 @@ class Menuprincipal : AppCompatActivity() {
             }
         }
 
+        if (SesionUsuario.administraDepartamentos) {
+            findViewById<Button>(R.id.gestionarDepartamentos).apply {
+                visibility = View.VISIBLE
+                setOnClickListener {
+                    startActivity(Intent(this@Menuprincipal, GestionDepartamentos::class.java))
+                }
+            }
+        }
+
+        if (SesionUsuario.idUsuario != null &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)) {
+            findViewById<Button>(R.id.llaveMovil).apply {
+                visibility = View.VISIBLE
+                setOnClickListener { activarLlaveMovil() }
+            }
+        }
+
         findViewById<Button>(R.id.button7).setOnClickListener {
             SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
                 .setTitleText("¿Estás seguro?")
@@ -35,6 +53,9 @@ class Menuprincipal : AppCompatActivity() {
                 .setCancelText("No")
                 .setConfirmClickListener { dialog ->
                     dialog.dismissWithAnimation()
+                    if (SesionUsuario.tokenDepartamentos != null) {
+                        ApiDepartamentos(applicationContext, this).enviar("cerrar", org.json.JSONObject())
+                    }
                     SesionUsuario.cerrar()
                     volverAlLogin()
                 }

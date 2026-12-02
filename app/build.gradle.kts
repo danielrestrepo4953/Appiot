@@ -1,6 +1,13 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
 }
+
+val departamentosApiUrl = providers.gradleProperty("appiotDepartamentosUrl").orElse("").get()
+require(departamentosApiUrl.isEmpty() || URI(departamentosApiUrl).let {
+    it.scheme == "https" && it.host != null && it.userInfo == null && it.fragment == null && it.query == null
+}) { "appiotDepartamentosUrl debe ser una URL HTTPS sin credenciales, consulta ni fragmento" }
 
 android {
     namespace = "com.example.elitecybersecurityhub"
@@ -14,6 +21,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "DEPARTAMENTOS_API_URL", "\"$departamentosApiUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -31,6 +40,7 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 

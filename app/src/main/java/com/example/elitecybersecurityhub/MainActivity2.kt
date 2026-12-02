@@ -18,6 +18,7 @@ import com.android.volley.RequestQueue
 import com.android.volley.toolbox.JsonObjectRequest
 import com.android.volley.toolbox.Volley
 import org.json.JSONException
+import org.json.JSONObject
 import java.security.Principal
 import kotlin.jvm.java
 
@@ -71,7 +72,7 @@ class MainActivity2 : AppCompatActivity() {
                 .show()
         }
 
-        fun mostrarCargando(rol: String)
+        fun mostrarCargando(rol: String, token: String? = null, administra: Boolean = false, usuario: Int? = null)
         {
             val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
             pDialog.titleText = "Cargando..."
@@ -80,7 +81,7 @@ class MainActivity2 : AppCompatActivity() {
             Handler(Looper.getMainLooper()).postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 pDialog.dismissWithAnimation()
-                SesionUsuario.iniciar(rol)
+                SesionUsuario.iniciar(rol, token, administra, usuario)
                 startActivity(Intent(this, Menuprincipal::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 })
@@ -166,6 +167,30 @@ class MainActivity2 : AppCompatActivity() {
         }
 
         fun consultarDatos(usu: String, pass: String) {
+            if (ApiDepartamentos.configurada) {
+                ApiDepartamentos(this, this).enviar(
+                    "sesion",
+                    JSONObject().put("email", usu).put("clave", pass),
+                    token = null,
+                    error = { mensaje ->
+                        if (!isFinishing && !isDestroyed) {
+                            SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
+                                .setTitleText("Error al iniciar sesión")
+                                .setContentText(mensaje)
+                                .show()
+                        }
+                    }
+                ) { respuesta ->
+                    val rol = if (respuesta.optBoolean("sudo")) "1" else ""
+                    if (!isFinishing && !isDestroyed) {
+                        mostrarCargando(
+                            rol, respuesta.getString("token"), respuesta.optBoolean("administra"),
+                            respuesta.getInt("usuario")
+                        )
+                    }
+                }
+                return
+            }
             val url = "http://100.26.70.56/apiconsultausu.php?usu=$usu&pass=$pass"
             val request = JsonObjectRequest(
                 Request.Method.GET, url, null,

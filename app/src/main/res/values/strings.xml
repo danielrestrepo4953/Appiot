@@ -42,4 +42,6 @@
         libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
         vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
     </string>
+    <string name="gestionar_departamentos">Gestionar departamentos</string>
+    <string name="llave_movil">Llave móvil</string>
 </resources>

@@ -35,7 +35,7 @@
         android:id="@+id/CRUDbtn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
+        android:layout_marginTop="16dp"
         android:backgroundTint="#C8002E"
         android:text="CRUD usuarios"
         android:visibility="gone"
@@ -60,17 +60,43 @@
         app:layout_constraintTop_toBottomOf="@+id/imageView7" />
 
     <Button
+        android:id="@+id/gestionarDepartamentos"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:backgroundTint="#C8002E"
+        android:text="@string/gestionar_departamentos"
+        android:textColor="#FFFFFF"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/CRUDbtn" />
+
+    <Button
+        android:id="@+id/llaveMovil"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:backgroundTint="#C8002E"
+        android:text="@string/llave_movil"
+        android:textColor="#FFFFFF"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/gestionarDepartamentos" />
+
+    <Button
         android:id="@+id/button7"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="48dp"
+        android:layout_marginTop="16dp"
         android:backgroundTint="#C8002E"
         android:text="Cerrar sesión"
         android:textColor="#FFFFFF"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.498"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/CRUDbtn"
+        app:layout_constraintTop_toBottomOf="@id/llaveMovil"
         app:layout_goneMarginTop="48dp" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
