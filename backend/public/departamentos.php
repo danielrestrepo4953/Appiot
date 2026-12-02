@@ -111,11 +111,23 @@ try {
     if (!is_array($entrada)) {
         throw new ApiError('Solicitud inválida', 400);
     }
-    $db = new PDO(getenv('APPIOT_DSN'), getenv('APPIOT_DB_USER'), getenv('APPIOT_DB_PASSWORD'), [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_EMULATE_PREPARES => false,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    $config = [];
+    if (getenv('APPIOT_DSN') === false) {
+        $archivo = '/etc/appiot/departamentos.ini';
+        if (!is_readable($archivo) || ($config = parse_ini_file($archivo, false, INI_SCANNER_RAW)) === false) {
+            throw new RuntimeException('Configuración de base de datos no disponible');
+        }
+    }
+    $db = new PDO(
+        getenv('APPIOT_DSN') ?: $config['dsn'],
+        getenv('APPIOT_DB_USER') ?: ($config['usuario'] ?? ''),
+        getenv('APPIOT_DB_PASSWORD') !== false ? getenv('APPIOT_DB_PASSWORD') : ($config['clave'] ?? ''),
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]
+    );
 
     if ($accion === 'sesion') {
         $email = texto($entrada, 'email', 100);
@@ -130,7 +142,7 @@ try {
         $guardada = $usuario['clave'];
         $valida = is_string($guardada) && $guardada !== '' &&
             (password_verify($clave, $guardada) ||
-             (getenv('APPIOT_LEGACY_PASSWORDS') === '1' &&
+             ((getenv('APPIOT_LEGACY_PASSWORDS') ?: ($config['claves_legacy'] ?? '0')) === '1' &&
               password_get_info($guardada)['algo'] === null && hash_equals($guardada, $clave)));
         if (!$valida) {
             throw new ApiError('Credenciales inválidas', 401);
