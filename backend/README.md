@@ -4,19 +4,21 @@
 
 Ejecuta `python3 backend/tests/integracion.py` en un equipo con Python, MariaDB, PHP con `pdo_mysql` y OpenSSL. La prueba crea una base temporal, aplica la migración y simula dos lectores. La prueba no usa la instancia EC2.
 
-Para compilar Android contra un servidor de pruebas con un certificado válido:
+Cuando la nueva API esté publicada, compila Android en `debug` con la dirección del servidor académico:
 
 ```bash
 bash gradlew assembleDebug testDebugUnitTest \
-  -PappiotDepartamentosUrl=https://tu-servidor/departamentos.php
+  -PappiotDepartamentosUrl=http://100.26.70.56/departamentos.php
 ```
 
-Sin esa propiedad la app usa el inicio de sesión anterior y mantiene ocultas las funciones que requieren la nueva API.
+Para ejecutar desde Android Studio, agrega `appiotDepartamentosUrl=http://100.26.70.56/departamentos.php` a tu archivo local `~/.gradle/gradle.properties`, sincroniza el proyecto y usa la variante `debug`.
+
+La nueva API admite HTTP en `debug` y HTTPS en ambas variantes. Cuando falta la propiedad o se compila `release` con una URL HTTP, la app usa el inicio de sesión anterior y mantiene ocultas las funciones de la nueva API. Las credenciales de la nueva API se envían en el cuerpo de un `POST`.
 
 ## Preparación del servidor de pruebas
 
 1. En una copia de `App_iot`, ejecutar `migrations/preflight_departamentos.sql`. Resolver las filas marcadas y comprobar que las tablas coinciden con el esquema esperado. Aplicar `migrations/001_departamentos.sql` sobre la copia. MariaDB confirma cada sentencia DDL por separado.
-2. Publicar únicamente `public/departamentos.php` bajo HTTPS. Configurar `APPIOT_DSN` (incluido `charset=utf8mb4`), `APPIOT_DB_USER` y `APPIOT_DB_PASSWORD` fuera del directorio público. Activar `APPIOT_LEGACY_PASSWORDS=1` solo si se confirma que existen contraseñas en texto plano que deban seguir funcionando durante la transición. Configurar límites de solicitudes en el servidor para el inicio de sesión y para cada lector.
+2. Publicar únicamente `public/departamentos.php`. Para la evaluación con datos ficticios se puede usar la IP por HTTP junto con una compilación `debug`. Configurar `APPIOT_DSN` (incluido `charset=utf8mb4`), `APPIOT_DB_USER` y `APPIOT_DB_PASSWORD` fuera del directorio público. Activar `APPIOT_LEGACY_PASSWORDS=1` solo si se confirma que existen contraseñas en texto plano que deban seguir funcionando durante la transición. Configurar límites de solicitudes en el servidor para el inicio de sesión y para cada lector.
 3. Verificar que el servidor web reenvía `Authorization` a PHP. Usar una cuenta de base de datos limitada a las consultas y operaciones del módulo. Validar con el CRUD de usuarios existente qué hacer al eliminar una cuenta con membresías o llaveros. Las claves foráneas impiden dejar asociaciones con cuentas inexistentes.
 4. Registrar un lector de pruebas con su departamento y un token aleatorio de 32 bytes, codificado como 64 caracteres hexadecimales en minúscula. Colocar el token en el firmware y almacenar únicamente su SHA-256 hexadecimal en `lectores_departamento.token_hash`. El departamento utilizado en cada autorización se obtiene del lector autenticado.
 

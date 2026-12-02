@@ -4,10 +4,16 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-val departamentosApiUrl = providers.gradleProperty("appiotDepartamentosUrl").orElse("").get()
-require(departamentosApiUrl.isEmpty() || URI(departamentosApiUrl).let {
-    it.scheme == "https" && it.host != null && it.userInfo == null && it.fragment == null && it.query == null
-}) { "appiotDepartamentosUrl debe ser una URL HTTPS sin credenciales, consulta ni fragmento" }
+val departamentosApiUri = providers.gradleProperty("appiotDepartamentosUrl").orNull
+    ?.takeIf { it.isNotBlank() }?.let(::URI)
+require(departamentosApiUri == null || departamentosApiUri.let {
+    it.scheme in setOf("http", "https") && it.host != null &&
+        it.userInfo == null && it.fragment == null && it.query == null
+}) { "appiotDepartamentosUrl debe ser una URL HTTP o HTTPS sin credenciales, consulta ni fragmento" }
+
+val debugDepartamentosUrl = departamentosApiUri?.toASCIIString().orEmpty()
+val releaseDepartamentosUrl = departamentosApiUri?.takeIf { it.scheme == "https" }
+    ?.toASCIIString().orEmpty()
 
 android {
     namespace = "com.example.elitecybersecurityhub"
@@ -22,13 +28,15 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        buildConfigField("String", "DEPARTAMENTOS_API_URL", "\"$departamentosApiUrl\"")
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "DEPARTAMENTOS_API_URL", "\"$debugDepartamentosUrl\"")
+        }
         release {
+            buildConfigField("String", "DEPARTAMENTOS_API_URL", "\"$releaseDepartamentosUrl\"")
             optimization {
                 enable = false
             }
