@@ -8,14 +8,15 @@ import com.android.volley.toolbox.Volley
 import org.json.JSONObject
 
 internal class ApiDepartamentos(context: Context, private val tag: Any) {
-    private val cola = obtenerCola(context)
+    private val contexto = context.applicationContext
+    private val cola = obtenerCola(contexto)
 
     fun cancelar() = cola.cancelAll(tag)
 
     fun enviar(
         accion: String,
         cuerpo: JSONObject? = null,
-        parametros: Map<String, Int> = emptyMap(),
+        parametros: Map<String, Any> = emptyMap(),
         token: String? = SesionUsuario.tokenDepartamentos,
         error: (String) -> Unit = {},
         exito: (JSONObject) -> Unit = {}
@@ -28,7 +29,12 @@ internal class ApiDepartamentos(context: Context, private val tag: Any) {
             val mensaje = it.networkResponse?.data?.toString(Charsets.UTF_8)?.let { datos ->
                 runCatching { JSONObject(datos).getString("error") }.getOrNull()
             }
-            error(mensaje ?: "No se pudo conectar con el servidor.")
+            if (token != null && it.networkResponse?.statusCode == 401) {
+                SesionUsuario.invalidarTokenDepartamentos(token)
+                error(contexto.getString(R.string.departamentos_sesion_vencida))
+            } else {
+                error(mensaje ?: "No se pudo conectar con el servidor.")
+            }
         }) {
             override fun getHeaders(): Map<String, String> =
                 token?.let { mapOf("Authorization" to "Bearer $it") }.orEmpty()

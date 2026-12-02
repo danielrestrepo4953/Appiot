@@ -2,12 +2,8 @@ package com.example.elitecybersecurityhub
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import android.os.CountDownTimer
-import android.graphics.Color
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
@@ -33,13 +29,7 @@ private lateinit var requestQueue: RequestQueue
 class RecuperarContrasena : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_recuperar_contrasena)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        mostrarPantallaAppiot(R.layout.activity_recuperar_contrasena)
         var timerActivo = false
 
         codetext = findViewById(R.id.textView7)
@@ -61,7 +51,6 @@ class RecuperarContrasena : AppCompatActivity() {
             timerActivo = true
 
             txtEnviarCodigo.isEnabled = false
-            txtEnviarCodigo.setTextColor(Color.GRAY)
 
             object : CountDownTimer(60000, 1000) {
 
@@ -75,10 +64,7 @@ class RecuperarContrasena : AppCompatActivity() {
 
                 override fun onFinish() {
 
-                    txtEnviarCodigo.text = "Enviar código"
-                    txtEnviarCodigo.setTextColor(
-                        Color.parseColor("#2196F3")
-                    )
+                    txtEnviarCodigo.setText(R.string.appiot_enviar_codigo)
 
                     txtEnviarCodigo.isEnabled = true
                     timerActivo = false

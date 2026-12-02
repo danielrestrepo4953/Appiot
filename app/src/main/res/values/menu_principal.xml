@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_principal_titulo">Menú principal</string>
+    <string name="menu_principal_cuenta">Cuenta</string>
+    <string name="menu_principal_cerrar">Cerrar sesión</string>
+    <string name="menu_principal_confirmar_cierre">¿Quieres cerrar la sesión?</string>
+    <string name="menu_principal_crud">CRUD usuarios</string>
+
+    <style name="Widget.Appiot.Menu.Accion" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">58dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">@color/login_texto</item>
+        <item name="android:textSize">16sp</item>
+        <item name="backgroundTint">@android:color/white</item>
+        <item name="cornerRadius">10dp</item>
+        <item name="strokeColor">#C5CFDD</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="icon">@drawable/menu_flecha_adelante</item>
+        <item name="iconTint">@color/login_texto_secundario</item>
+        <item name="iconGravity">end</item>
+    </style>
+
+    <style name="Widget.Appiot.Menu.Accion.Principal">
+        <item name="android:textColor">@android:color/white</item>
+        <item name="backgroundTint">@color/login_acento</item>
+        <item name="iconTint">@android:color/white</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+</resources>

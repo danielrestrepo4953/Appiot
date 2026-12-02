@@ -11,7 +11,8 @@ require(departamentosApiUri == null || departamentosApiUri.let {
         it.userInfo == null && it.fragment == null && it.query == null
 }) { "appiotDepartamentosUrl debe ser una URL HTTP o HTTPS sin credenciales, consulta ni fragmento" }
 
-val debugDepartamentosUrl = departamentosApiUri?.toASCIIString().orEmpty()
+val debugDepartamentosUrl = departamentosApiUri?.toASCIIString()
+    ?: "http://100.26.70.56/departamentos.php"
 val releaseDepartamentosUrl = departamentosApiUri?.takeIf { it.scheme == "https" }
     ?.toASCIIString().orEmpty()
 

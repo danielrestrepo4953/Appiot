@@ -5,10 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.Button
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import cn.pedant.SweetAlert.SweetAlertDialog
 
 private lateinit var registrarbtn: Button
@@ -21,13 +18,7 @@ class Gestionusuarios : AppCompatActivity() {
             finish()
             return
         }
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_gestionusuarios)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        mostrarPantallaAppiot(R.layout.activity_gestionusuarios)
 
         registrarbtn = findViewById(R.id.ingresarusuarios)
         listarbtn = findViewById(R.id.button4)

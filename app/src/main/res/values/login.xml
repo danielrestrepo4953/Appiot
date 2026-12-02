@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="login_superficie">#F0F4FA</color>
+    <color name="login_texto">#142139</color>
+    <color name="login_texto_secundario">#4D5F76</color>
+    <color name="login_acento">#B41639</color>
+    <color name="login_error">#A61131</color>
+    <string name="login_marca">Appiot</string>
+    <string name="login_ingresar">Iniciar sesión</string>
+    <string name="login_correo">Correo electrónico</string>
+    <string name="login_ejemplo_correo">nombre@ejemplo.cl</string>
+    <string name="login_contrasena">Contraseña</string>
+    <string name="login_recuperar">¿Olvidaste tu contraseña?</string>
+    <string name="login_correo_obligatorio">Ingresa tu correo electrónico.</string>
+    <string name="login_correo_invalido">Ingresa un correo electrónico válido.</string>
+    <string name="login_contrasena_obligatoria">Ingresa tu contraseña.</string>
+    <string name="login_contrasena_invalida">Usa al menos 8 caracteres, con una mayúscula, una minúscula, un número y un símbolo.</string>
+
+    <style name="Widget.Appiot.Login.Campo" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@android:color/white</item>
+        <item name="boxStrokeColor">@color/login_borde_campo</item>
+        <item name="boxStrokeErrorColor">@color/login_error</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxCornerRadiusTopStart">9dp</item>
+        <item name="boxCornerRadiusTopEnd">9dp</item>
+        <item name="boxCornerRadiusBottomStart">9dp</item>
+        <item name="boxCornerRadiusBottomEnd">9dp</item>
+        <item name="errorTextColor">@color/login_error</item>
+        <item name="hintEnabled">false</item>
+    </style>
+</resources>

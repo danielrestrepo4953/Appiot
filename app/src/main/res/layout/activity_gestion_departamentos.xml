@@ -1,34 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/gestionDepartamentosRaiz"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@color/login_superficie"
+    android:forceDarkAllowed="false">
 
-    <TextView
-        android:id="@+id/gestionTitulo"
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:accessibilityHeading="true"
-        android:textAppearance="?attr/textAppearanceHeadline6" />
+        android:layout_height="200dp"
+        android:background="@drawable/login_encabezado"
+        android:importantForAccessibility="no" />
 
-    <LinearLayout
-        android:id="@+id/gestionAcciones"
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/gestionDepartamentosRaiz"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/gestionEstado"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:accessibilityLiveRegion="polite"
-        android:paddingVertical="8dp" />
+        <LinearLayout
+            android:id="@+id/cabeceraPantalla"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintWidth_max="650dp">
 
-    <ListView
-        android:id="@+id/gestionLista"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-</LinearLayout>
+            <include layout="@layout/appiot_logo_pantalla" />
+
+            <TextView
+                android:id="@+id/gestionTitulo"
+                style="@style/Widget.Appiot.Pantalla.Titulo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:accessibilityHeading="true" />
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Appiot.Pantalla.Panel"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cabeceraPantalla"
+            app:layout_constraintWidth_max="650dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:id="@+id/gestionAcciones"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/gestionEstado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:paddingVertical="5dp"
+                    android:textColor="@color/login_texto_secundario" />
+
+                <EditText
+                    android:id="@+id/buscarInventarioLlaveros"
+                    style="@style/Widget.Appiot.Pantalla.CampoContenido"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/appiot_busqueda_fondo"
+                    android:hint="@string/buscar_llavero_por_titular"
+                    android:inputType="textEmailAddress"
+                    android:maxLength="100"
+                    android:paddingHorizontal="12dp"
+                    android:singleLine="true"
+                    android:visibility="gone" />
+
+                <ListView
+                    android:id="@+id/gestionLista"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:divider="#DCE3ED"
+                    android:dividerHeight="1dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

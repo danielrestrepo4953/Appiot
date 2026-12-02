@@ -1,0 +1,4 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:color="#E2E8F1" />
+    <item android:color="@color/login_acento" />
+</selector>

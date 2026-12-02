@@ -2,26 +2,31 @@ package com.example.elitecybersecurityhub
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.view.View
+import android.os.Handler
+import android.os.Looper
+import android.content.pm.PackageManager
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import org.json.JSONObject
 
 class GestionDepartamentos : AppCompatActivity() {
     private lateinit var api: ApiDepartamentos
+    private lateinit var apiLista: ApiDepartamentos
+    private val actualizador = Handler(Looper.getMainLooper())
+    private val recargaProgramada = Runnable { cargar() }
+    private var visible = false
+    private var cargando = false
+    private var guardando = false
+    private var contenidoLista: String? = null
     private lateinit var lista: ListView
     private lateinit var estado: TextView
     private lateinit var acciones: LinearLayout
+    private val sensores get() = intent.getBooleanExtra("sensores", false)
     private val departamento get() = intent.getIntExtra("departamento", 0)
     private val usuario get() = intent.getIntExtra("usuario", 0)
     private val nombreDepartamento get() = intent.getStringExtra("nombreDepartamento").orEmpty()
@@ -34,22 +39,11 @@ class GestionDepartamentos : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!SesionUsuario.administraDepartamentos) {
+        if (SesionUsuario.tokenDepartamentos == null || (sensores && !SesionUsuario.administraDepartamentos)) {
             finish()
             return
         }
-        api = ApiDepartamentos(this, this)
-        setContentView(R.layout.activity_gestion_departamentos)
-        val raiz = findViewById<View>(R.id.gestionDepartamentosRaiz)
-        val margen = raiz.paddingTop
-        ViewCompat.setOnApplyWindowInsetsListener(raiz) { vista, insets ->
-            val barras = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            vista.updatePadding(
-                left = margen + barras.left, top = margen + barras.top,
-                right = margen + barras.right, bottom = margen + barras.bottom
-            )
-            insets
-        }
+        mostrarPantallaAppiot(R.layout.activity_gestion_departamentos, R.id.gestionDepartamentosRaiz)
 
         lista = findViewById(R.id.gestionLista)
         estado = findViewById(R.id.gestionEstado)
@@ -57,27 +51,49 @@ class GestionDepartamentos : AppCompatActivity() {
         findViewById<TextView>(R.id.gestionTitulo).text = when {
             usuario > 0 -> "Llaveros de ${intent.getStringExtra("nombreUsuario").orEmpty()}"
             departamento > 0 -> nombreDepartamento
-            else -> getString(R.string.gestionar_departamentos)
+            sensores -> getString(R.string.gestionar_sensores)
+            else -> getString(R.string.departamentos_inicio)
         }
-        if (departamento > 0) boton("Volver") { finish() }
+        if (!ApiDepartamentos.configurada || SesionUsuario.tokenDepartamentos == null) {
+            estado.setText(R.string.departamentos_servicio_no_disponible)
+            boton(getString(R.string.departamentos_volver)) { finish() }
+            return
+        }
+
+        api = ApiDepartamentos(this, this)
+        apiLista = ApiDepartamentos(this, Any())
+        if (departamento > 0) boton(getString(R.string.departamentos_volver)) { finish() }
         when {
-            usuario > 0 -> boton("Agregar llavero") { agregarLlavero() }
-            departamento > 0 -> {
+            usuario > 0 -> {
+                boton("Asignar llavero del inventario") { registrarLlaveroDelInventario() }
+                if (usuario == SesionUsuario.idUsuario &&
+                    packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)) {
+                    boton("Registrar este teléfono como llave") { activarLlaveMovil() }
+                }
+            }
+            departamento > 0 && !sensores -> {
                 boton("Agregar miembro") { asignarMiembro() }
                 if (esSudo) boton("Dar de baja departamento") { darDeBaja() }
             }
-            esSudo -> boton("Crear departamento") {
-                formulario("Crear departamento", listOf(Campo("Nombre"))) { (nombre) ->
-                    guardar("crear", JSONObject().put("nombre", nombre))
-                }
+            sensores && departamento == 0 -> boton("Inventario de llaveros") {
+                InventarioLlaveros.abrir(this)
+            }
+            !sensores && esSudo -> boton(getString(R.string.crear_departamento)) {
+                startActivity(Intent(this, CrearDepartamento::class.java))
             }
         }
-        boton("Actualizar") { cargar() }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::api.isInitialized) cargar()
+        visible = true
+        if (::apiLista.isInitialized) cargar()
+    }
+
+    override fun onPause() {
+        visible = false
+        if (::apiLista.isInitialized) cancelarRecarga()
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -86,21 +102,41 @@ class GestionDepartamentos : AppCompatActivity() {
     }
 
     private fun boton(texto: String, accion: () -> Unit) {
-        acciones.addView(Button(this).apply {
-            text = texto
-            setOnClickListener { accion() }
-        })
+        val boton = layoutInflater.inflate(R.layout.departamentos_boton, acciones, false) as Button
+        boton.text = texto
+        boton.setOnClickListener { if (!guardando) accion() }
+        acciones.addView(boton)
+    }
+
+    private fun cancelarRecarga() {
+        actualizador.removeCallbacks(recargaProgramada)
+        apiLista.cancelar()
+        cargando = false
+    }
+
+    private fun programarRecarga() {
+        actualizador.removeCallbacks(recargaProgramada)
+        if (visible) actualizador.postDelayed(recargaProgramada, 15_000L)
     }
 
     private fun cargar() {
+        if (!visible || cargando || guardando || SesionUsuario.tokenDepartamentos == null) return
+        actualizador.removeCallbacks(recargaProgramada)
+        cargando = true
         val operacion = when {
             usuario > 0 -> "llaveros"
             departamento > 0 -> "miembros"
-            else -> "departamentos"
+            sensores -> "departamentos"
+            else -> "departamentos_acceso"
         }
-        estado.text = "Cargando…"
-        lista.adapter = null
-        api.enviar(operacion, parametros = parametros, error = ::mostrarError) { respuesta ->
+        if (contenidoLista == null) estado.text = "Cargando…"
+        apiLista.enviar(operacion, parametros = parametros, error = { mensaje ->
+            cargando = false
+            mostrarError(mensaje)
+            if (SesionUsuario.tokenDepartamentos != null) programarRecarga()
+        }) { respuesta ->
+            cargando = false
+            programarRecarga()
             val items = respuesta.getJSONArray("items")
             val filas = List(items.length()) { items.getJSONObject(it) }
             estado.text = when {
@@ -111,19 +147,32 @@ class GestionDepartamentos : AppCompatActivity() {
                 departamento > 0 -> "El departamento no tiene miembros."
                 else -> "No hay departamentos para mostrar."
             }
-            lista.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, filas.map {
+            val contenido = items.toString()
+            if (contenido == contenidoLista) return@enviar
+            contenidoLista = contenido
+            val posicion = lista.firstVisiblePosition
+            val desplazamiento = lista.getChildAt(0)?.top ?: 0
+            lista.adapter = ArrayAdapter(this, R.layout.appiot_fila_lista, filas.map {
                 when {
                     usuario > 0 -> resumenLlavero(it)
                     departamento > 0 -> "${nombreMiembro(it)} · ${it.getString("nombre_rol")}"
                     else -> it.getString("nombre")
                 }
             })
+            if (filas.isNotEmpty()) lista.setSelectionFromTop(posicion.coerceIn(filas.indices), desplazamiento)
             lista.setOnItemClickListener { _, _, indice, _ ->
+                if (guardando) return@setOnItemClickListener
                 val fila = filas[indice]
                 when {
-                    usuario > 0 -> cambiarEstado(fila)
-                    departamento > 0 -> abrir(departamento, nombreDepartamento, fila.getInt("id"), nombreMiembro(fila))
-                    else -> abrir(fila.getInt("id"), fila.getString("nombre"))
+                    usuario > 0 -> gestionarLlavero(fila)
+                    sensores && departamento > 0 -> abrir(departamento, nombreDepartamento, fila.getInt("id"), nombreMiembro(fila))
+                    sensores -> abrir(fila.getInt("id"), fila.getString("nombre"))
+                    departamento == 0 -> startActivity(Intent(this, PuertaDepartamento::class.java).apply {
+                        putExtra("departamento", fila.getInt("id"))
+                        putExtra("nombreDepartamento", fila.getString("nombre"))
+                        putExtra("gestiona", fila.optInt("administra") == 1)
+                    })
+                    else -> gestionarMiembro(fila)
                 }
             }
         }
@@ -137,11 +186,13 @@ class GestionDepartamentos : AppCompatActivity() {
         val general = fila.getInt("general") == 1
         val especifico = fila.getInt("especifico") == 1
         fun texto(habilitado: Boolean) = if (habilitado) "habilitado" else "inhabilitado"
-        return "${fila.getString("nombre")}\nGeneral: ${texto(general)} · Departamento: ${texto(especifico)}"
+        val acceso = if (fila.optInt("tiene_permiso", 1) == 0) "sin acceso" else texto(especifico)
+        return "${fila.getString("nombre")}\nGeneral: ${texto(general)} · Departamento: $acceso"
     }
 
     private fun abrir(depto: Int, nombre: String, miembro: Int = 0, persona: String = "") {
         startActivity(Intent(this, GestionDepartamentos::class.java).apply {
+            putExtra("sensores", sensores)
             putExtra("departamento", depto)
             putExtra("nombreDepartamento", nombre)
             putExtra("usuario", miembro)
@@ -155,98 +206,139 @@ class GestionDepartamentos : AppCompatActivity() {
             .setMessage("Se revocará el acceso a este departamento.")
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Dar de baja") { _, _ -> guardar("baja", alcance()) { finish() } }
-            .show()
+            .mostrarConEstiloDepartamentos()
     }
 
     private fun asignarMiembro() {
-        val campo = Campo("Correo de una cuenta existente", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
         fun asignar(rol: Int) {
-            formulario("Asignar miembro", listOf(campo)) { (email) ->
-                guardar("asignar", alcance().put("email", email).put("rol", rol))
-            }
+            SelectorCuenta.miembro(this, departamento, rol, ::cargar).mostrar()
         }
         if (esSudo) {
             AlertDialog.Builder(this)
                 .setTitle("Rol en el departamento")
                 .setItems(arrayOf("Usuario", "Administrador")) { _, indice -> asignar(if (indice == 0) 3 else 2) }
                 .setNegativeButton("Cancelar", null)
-                .show()
+                .mostrarConEstiloDepartamentos()
         } else {
             asignar(3)
         }
     }
 
-    private fun agregarLlavero() {
-        formulario("Agregar llavero", listOf(Campo("Nombre"), Campo("Identificador que entrega el lector"))) { (nombre, id) ->
-            guardar("agregar_llavero", alcance().put("nombre", nombre).put("identificador", id))
+    private fun gestionarMiembro(miembro: JSONObject) {
+        val rol = miembro.getInt("rol")
+        if (!esSudo && rol != 3) return
+        val opciones = if (esSudo && rol == 2) {
+            arrayOf("Quitar del departamento", "Cambiar rol a Usuario")
+        } else {
+            arrayOf("Quitar del departamento")
+        }
+        AlertDialog.Builder(this).setTitle(nombreMiembro(miembro))
+            .setItems(opciones) { _, indice ->
+                if (indice == 0) quitarMiembro(miembro) else quitarRolAdministrador(miembro)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .mostrarConEstiloDepartamentos()
+    }
+
+    private fun quitarMiembro(miembro: JSONObject) {
+        AlertDialog.Builder(this)
+            .setTitle("Quitar del departamento")
+            .setMessage("¿Quitar a ${nombreMiembro(miembro)} de $nombreDepartamento? " +
+                "Sus llaveros quedarán inhabilitados para este departamento.")
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton("Quitar") { _, _ ->
+                guardar("quitar_miembro", alcance().put("usuario", miembro.getInt("id")))
+            }
+            .mostrarConEstiloDepartamentos()
+    }
+
+    private fun quitarRolAdministrador(miembro: JSONObject) {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.confirmar_cambio_candidato, nombreMiembro(miembro),
+                getString(R.string.candidato_usuario)))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.guardar_departamento) { _, _ ->
+                guardar("asignar", alcance().put("usuario", miembro.getInt("id"))
+                    .put("rol", 3).put("cambiar_rol", true))
+            }
+            .mostrarConEstiloDepartamentos()
+    }
+
+    private fun registrarLlaveroDelInventario() {
+        seleccionarLlaveroLibre(api, ::mostrarError, departamento) { llavero ->
+            val bloqueo = if (llavero.getInt("general") == 0) {
+                " El bloqueo general seguirá impidiendo el acceso."
+            } else ""
+            AlertDialog.Builder(this).setTitle("Asociar llavero")
+                .setMessage("Se asignará ${llavero.getString("nombre")} al usuario para $nombreDepartamento. " +
+                    if (llavero.optInt("estado_inicial_depto", 1) == 0) {
+                        "El permiso quedará inicialmente inhabilitado.$bloqueo"
+                    } else {
+                        "El permiso quedará habilitado.$bloqueo"
+                    })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton("Confirmar") { _, _ ->
+                    guardar("registrar_llavero", alcance().put("llavero", llavero.getInt("id")))
+                }
+                .mostrarConEstiloDepartamentos()
         }
     }
 
-    private fun cambiarEstado(fila: JSONObject) {
-        val niveles = if (esSudo) listOf("departamento", "general") else listOf("departamento")
-        val opciones = niveles.map { nivel ->
-            val activo = fila.getInt(if (nivel == "general") "general" else "especifico") == 1
-            val accion = if (activo) "Inhabilitar" else "Habilitar"
-            val alcance = if (nivel == "general") "en todos los departamentos" else "en este departamento"
-            "$accion $alcance"
+    private fun gestionarLlavero(fila: JSONObject) {
+        if (fila.optInt("puede_desasignar") != 1) {
+            cambiarEstado(fila)
+            return
         }
-        AlertDialog.Builder(this)
-            .setTitle(fila.getString("nombre"))
-            .setItems(opciones.toTypedArray()) { _, indice ->
-                val nivel = niveles[indice]
-                val campo = if (nivel == "general") "general" else "especifico"
-                val nuevoEstado = if (fila.getInt(campo) == 1) 0 else 1
-                val datos = alcance().put("llavero", fila.getInt("id")).put("nivel", nivel).put("estado", nuevoEstado)
-                if (nivel == "general") {
-                    AlertDialog.Builder(this)
-                        .setMessage(opciones[indice] + " este llavero")
-                        .setNegativeButton("Cancelar", null)
-                        .setPositiveButton("Confirmar") { _, _ -> guardar("estado_llavero", datos) }
-                        .show()
+        val estado = if (fila.getInt("especifico") == 1) "Inhabilitar acceso" else "Habilitar acceso"
+        AlertDialog.Builder(this).setTitle(fila.getString("nombre"))
+            .setItems(arrayOf(estado, "Desasignar llavero")) { _, indice ->
+                if (indice == 0) {
+                    cambiarEstado(fila)
                 } else {
-                    guardar("estado_llavero", datos)
+                    confirmarDesasignacionLlavero {
+                        guardar("desasignar_llavero", alcance().put("llavero", fila.getInt("id")))
+                    }
                 }
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+            .setNegativeButton(android.R.string.cancel, null)
+            .mostrarConEstiloDepartamentos()
+    }
+
+    private fun cambiarEstado(fila: JSONObject) {
+        val habilitado = fila.getInt("especifico") == 1
+        val accion = if (habilitado) "Inhabilitar" else "Habilitar"
+        val bloqueo = if (!habilitado && fila.getInt("general") == 0) {
+            " El llavero seguirá bloqueado mientras su estado general esté inhabilitado."
+        } else ""
+        AlertDialog.Builder(this)
+            .setTitle(fila.getString("nombre"))
+            .setMessage("¿$accion el acceso a $nombreDepartamento?$bloqueo")
+            .setPositiveButton(accion) { _, _ ->
+                guardar("estado_llavero", alcance().put("llavero", fila.getInt("id"))
+                    .put("nivel", "departamento").put("estado", if (habilitado) 0 else 1))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .mostrarConEstiloDepartamentos()
     }
 
     private fun alcance() = JSONObject(parametros)
 
     private fun guardar(accion: String, datos: JSONObject, exito: () -> Unit = ::cargar) {
-        estado.text = "Guardando…"
-        api.enviar(accion, datos, error = ::mostrarError) { exito() }
+        if (guardando) return
+        guardando = true
+        cancelarRecarga()
+        estado.text = getString(R.string.departamento_guardando)
+        api.enviar(accion, datos, error = { mensaje ->
+            guardando = false
+            mostrarError(mensaje)
+            programarRecarga()
+        }) {
+            guardando = false
+            exito()
+        }
     }
 
     private fun mostrarError(mensaje: String) {
         estado.text = mensaje
-    }
-
-    private data class Campo(val etiqueta: String, val tipo: Int = InputType.TYPE_CLASS_TEXT)
-
-    private fun formulario(titulo: String, campos: List<Campo>, guardar: (List<String>) -> Unit) {
-        val contenido = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val entradas = campos.map { campo ->
-            EditText(this).apply {
-                hint = campo.etiqueta
-                inputType = campo.tipo
-                setSingleLine()
-                contenido.addView(this)
-            }
-        }
-        val dialogo = AlertDialog.Builder(this).setTitle(titulo).setView(contenido)
-            .setNegativeButton("Cancelar", null).setPositiveButton("Guardar", null).create()
-        dialogo.setOnShowListener {
-            dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val vacio = entradas.firstOrNull { it.text.isBlank() }
-                if (vacio != null) {
-                    vacio.error = "Campo obligatorio"
-                } else {
-                    dialogo.dismiss()
-                    guardar(entradas.map { it.text.toString().trim() })
-                }
-            }
-        }
-        dialogo.show()
     }
 }

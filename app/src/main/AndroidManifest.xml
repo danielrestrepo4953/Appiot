@@ -70,7 +70,13 @@
             </intent-filter>
             <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/llave_movil" />
         </service>
+        <activity android:name=".InventarioLlaveros" android:exported="false" />
+        <activity android:name=".PuertaDepartamento" android:exported="false" />
         <activity android:name=".GestionDepartamentos" android:exported="false" />
+        <activity
+            android:name=".CrearDepartamento"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".Gestionusuarios"
             android:exported="false"

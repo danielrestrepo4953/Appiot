@@ -17,7 +17,7 @@ internal fun AppCompatActivity.activarLlaveMovil() {
         AlertDialog.Builder(this).setTitle("Activa el NFC del teléfono")
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Ajustes") { _, _ -> startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
-            .show()
+            .mostrarConEstiloDepartamentos()
         return
     }
     val progreso = AlertDialog.Builder(this).setMessage("Preparando llave móvil…")
@@ -30,14 +30,14 @@ internal fun AppCompatActivity.activarLlaveMovil() {
             if (datos == null) {
                 progreso.dismiss()
                 AlertDialog.Builder(this).setMessage("No se pudo preparar la llave en este teléfono.")
-                    .setPositiveButton("Cerrar", null).show()
+                    .setPositiveButton("Cerrar", null).mostrarConEstiloDepartamentos()
                 return@runOnUiThread
             }
             ApiDepartamentos(this, this).enviar("llave_movil", JSONObject().put("clave_publica", datos),
                 error = {
                     progreso.dismiss()
                     if (!isFinishing && !isDestroyed) {
-                        AlertDialog.Builder(this).setMessage(it).setPositiveButton("Cerrar", null).show()
+                        AlertDialog.Builder(this).setMessage(it).setPositiveButton("Cerrar", null).mostrarConEstiloDepartamentos()
                     }
                 }
             ) { respuesta ->
@@ -52,7 +52,7 @@ internal fun AppCompatActivity.activarLlaveMovil() {
                             getSystemService(ClipboardManager::class.java)
                                 .setPrimaryClip(ClipData.newPlainText("Llave móvil", identificador))
                         }
-                        .show()
+                        .mostrarConEstiloDepartamentos()
                 }
             }
         }

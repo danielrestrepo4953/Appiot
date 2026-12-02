@@ -30,7 +30,7 @@ class Listausuarios : AppCompatActivity() {
             finish()
             return
         }
-        setContentView(R.layout.activity_listausuarios)
+        mostrarPantallaAppiot(R.layout.activity_listausuarios, R.id.listaUsuariosRaiz)
 
         recyclerView = findViewById(R.id.rvUsuarios) // Asegúrate de que en tu XML este ID sea rvUsuarios
         searchView = findViewById(R.id.searchViewUsuarios)

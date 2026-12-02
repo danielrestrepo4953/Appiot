@@ -15,6 +15,9 @@ internal object SesionUsuario {
     var idUsuario: Int? = null
         private set
 
+    var nombreCuenta: String? = null
+        private set
+
     var usuarioLlaveMovil: Int? = null
 
     val iniciada: Boolean
@@ -23,7 +26,11 @@ internal object SesionUsuario {
     val esSudo: Boolean
         get() = acceso == Acceso.SUDO
 
-    fun iniciar(rol: String, token: String? = null, administra: Boolean = false, usuario: Int? = null) {
+    fun iniciar(
+        rol: String, token: String? = null, administra: Boolean = false,
+        usuario: Int? = null, nombre: String? = null
+    ) {
+        nombreCuenta = nombre?.trim()?.takeIf { it.isNotEmpty() }
         idUsuario = usuario
         usuarioLlaveMovil = null
         tokenDepartamentos = token
@@ -31,7 +38,24 @@ internal object SesionUsuario {
         acceso = if (rol == ROL_SUDO) Acceso.SUDO else Acceso.USUARIO
     }
 
+    fun actualizarPermisos(token: String, sudo: Boolean, administra: Boolean, nombre: String? = null) {
+        if (tokenDepartamentos != token) return
+        acceso = if (sudo) Acceso.SUDO else Acceso.USUARIO
+        administraDepartamentos = sudo || administra
+        if (nombre != null) nombreCuenta = nombre.trim().takeIf { it.isNotEmpty() }
+    }
+
+    fun invalidarTokenDepartamentos(token: String) {
+        if (tokenDepartamentos != token) return
+        nombreCuenta = null
+        idUsuario = null
+        usuarioLlaveMovil = null
+        tokenDepartamentos = null
+        administraDepartamentos = false
+    }
+
     fun cerrar() {
+        nombreCuenta = null
         idUsuario = null
         usuarioLlaveMovil = null
         tokenDepartamentos = null

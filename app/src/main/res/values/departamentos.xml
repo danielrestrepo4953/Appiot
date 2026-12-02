@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="departamentos_rojo">#C8002E</color>
+    <style name="Widget.Appiot.Departamentos.Button" parent="Widget.AppCompat.Button">
+        <item name="backgroundTint">@color/departamentos_rojo</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <string name="crear_departamento">Crear departamento</string>
+    <string name="nombre_departamento">Nombre</string>
+    <string name="guardar_departamento">Guardar</string>
+    <string name="cancelar_creacion_departamento">Cancelar</string>
+    <string name="nombre_departamento_obligatorio">Ingresa el nombre del departamento.</string>
+    <string name="departamento_guardando">Guardando…</string>
+    <string name="departamentos_volver">Volver</string>
+    <string name="departamentos_servicio_no_disponible">La gestión de departamentos no está disponible con esta sesión.</string>
+    <string name="departamentos_sesion_vencida">La sesión venció. Cierra sesión y vuelve a ingresar.</string>
+    <string name="buscar_miembro">Buscar por nombre, apellido o correo</string>
+    <string name="seleccionar_miembro">Seleccionar %1$s</string>
+    <string name="candidato_administrador">Administrador</string>
+    <string name="candidato_usuario">Usuario</string>
+    <string name="candidato_ya_pertenece">Ya pertenece · %1$s</string>
+    <string name="candidatos_cargando">Buscando usuarios…</string>
+    <string name="candidatos_vacio">No se encontraron cuentas activas.</string>
+    <string name="candidatos_anterior">Anterior</string>
+    <string name="candidatos_siguiente">Siguiente</string>
+    <string name="confirmar_asignacion">¿Agregar a %1$s con el rol %2$s?</string>
+    <string name="confirmar_cambio_candidato">¿Cambiar el rol de %1$s a %2$s en este departamento?</string>
+    <string name="buscar_llavero_por_titular">Buscar por llavero, correo o departamento</string>
+    <string name="seleccionar_titular">Seleccionar titular</string>
+    <string name="confirmar_titular">¿Asignar el llavero a %1$s (%2$s)? La asignación no concede acceso a departamentos.</string>
+    <string name="confirmar_transferencia_llavero">¿Transferir el llavero a %1$s (%2$s)? Se revocarán todos los permisos por departamento.</string>
+    <string name="llavero_habilitacion_automatica">Se habilitará automáticamente para %1$s.</string>
+    <string name="gestionar_sensores">Gestionar sensores</string>
+    <string name="departamentos_inicio">Departamentos</string>
+    <color name="puerta_abrir_verde">#216E39</color>
+</resources>

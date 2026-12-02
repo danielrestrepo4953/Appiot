@@ -1,10 +1,10 @@
 package com.example.elitecybersecurityhub
 
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 
 class UsuarioAdapter(
@@ -29,24 +29,18 @@ class UsuarioAdapter(
         holder.tvNombreCompleto.text = "${usuario.nombre} ${usuario.apellido}"
         holder.tvCorreoItem.text = usuario.email
 
-        // Si NO está sincronizado (0), pintamos el texto en ROJO
-        // En onBindViewHolder de UsuarioAdapter.kt:
-        if (usuario.sincronizado == 0) {
-            holder.tvNombreCompleto.setTextColor(Color.parseColor("#C8002E"))
-            holder.tvCorreoItem.text = "${usuario.email} (Pendiente de sincronizar)"
-            holder.tvCorreoItem.setTextColor(Color.parseColor("#C8002E"))
-        } else if (usuario.sincronizado == 2) {
-            holder.tvNombreCompleto.setTextColor(Color.parseColor("#C8002E"))
-            holder.tvCorreoItem.text = "${usuario.email} (Pendiente de actualizar)"
-            holder.tvCorreoItem.setTextColor(Color.parseColor("#C8002E"))
-        } else if (usuario.sincronizado == -1) {
-            holder.tvNombreCompleto.setTextColor(Color.parseColor("#C8002E"))
-            holder.tvCorreoItem.text = "${usuario.email} (Pendiente de eliminar)"
-            holder.tvCorreoItem.setTextColor(Color.parseColor("#C8002E"))
-        } else {
-            holder.tvNombreCompleto.setTextColor(Color.parseColor("#000000"))
-            holder.tvCorreoItem.setTextColor(Color.parseColor("#666666"))
+        val estado = when (usuario.sincronizado) {
+            0 -> "Pendiente de sincronizar"
+            2 -> "Pendiente de actualizar"
+            -1 -> "Pendiente de eliminar"
+            else -> null
         }
+        if (estado != null) holder.tvCorreoItem.text = "${usuario.email} · $estado"
+        val contexto = holder.itemView.context
+        holder.tvNombreCompleto.setTextColor(ContextCompat.getColor(contexto,
+            if (estado == null) R.color.login_texto else R.color.login_error))
+        holder.tvCorreoItem.setTextColor(ContextCompat.getColor(contexto,
+            if (estado == null) R.color.login_texto_secundario else R.color.login_error))
 
         holder.itemView.setOnClickListener {
             onUsuarioClick(usuario)

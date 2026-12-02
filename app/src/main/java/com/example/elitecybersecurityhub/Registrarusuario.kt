@@ -12,10 +12,7 @@ import android.os.Looper
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import cn.pedant.SweetAlert.SweetAlertDialog
 import com.android.volley.Request
 import com.android.volley.RequestQueue
@@ -50,13 +47,7 @@ class Registrarusuario : AppCompatActivity() {
             finish()
             return
         }
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_registrarusuario)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        mostrarPantallaAppiot(R.layout.activity_registrarusuario)
 
         nombrereg = findViewById(R.id.nombres2)
         apellidoreg = findViewById(R.id.apellidos2)
@@ -84,7 +75,7 @@ class Registrarusuario : AppCompatActivity() {
                     if (exito) {
                         // Actualizar estado local a SINCRONIZADO = 1
                         marcarComoSincronizado(mai)
-                        mostrarExitoYSalir()
+                        mostrarExitoYSalir(mai)
                     } else {
                         // El correo ya existía en EC2 o falló
                         SweetAlertDialog(this, SweetAlertDialog.WARNING_TYPE)
@@ -243,7 +234,7 @@ class Registrarusuario : AppCompatActivity() {
         }
     }
 
-    private fun mostrarExitoYSalir() {
+    private fun mostrarExitoYSalir(correo: String) {
         val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
         pDialog.titleText = "Sincronizando..."
         pDialog.setCancelable(false)
@@ -252,10 +243,24 @@ class Registrarusuario : AppCompatActivity() {
             pDialog.changeAlertType(SweetAlertDialog.SUCCESS_TYPE)
             pDialog.titleText = "¡Éxito!"
             pDialog.contentText = "Usuario registrado y sincronizado en la nube."
-            pDialog.confirmText = "Aceptar"
-            pDialog.setConfirmClickListener { dialog ->
-                dialog.dismissWithAnimation()
-                navegarSegunOrigen()
+            if (origen == "gestion" && SesionUsuario.esSudo && SesionUsuario.tokenDepartamentos != null) {
+                pDialog.confirmText = "Gestionar llaveros"
+                pDialog.setCancelText("Terminar")
+                pDialog.setConfirmClickListener { dialog ->
+                    dialog.dismissWithAnimation()
+                    InventarioLlaveros.abrir(this, correo)
+                    finish()
+                }
+                pDialog.setCancelClickListener { dialog ->
+                    dialog.dismissWithAnimation()
+                    navegarSegunOrigen()
+                }
+            } else {
+                pDialog.confirmText = "Aceptar"
+                pDialog.setConfirmClickListener { dialog ->
+                    dialog.dismissWithAnimation()
+                    navegarSegunOrigen()
+                }
             }
         }, 2000)
     }

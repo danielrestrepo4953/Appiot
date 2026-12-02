@@ -1,50 +1,55 @@
 package com.example.elitecybersecurityhub
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
-import android.widget.TextView
-import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import cn.pedant.SweetAlert.SweetAlertDialog
 import com.android.volley.Request
 import com.android.volley.RequestQueue
 import com.android.volley.toolbox.JsonObjectRequest
 import com.android.volley.toolbox.Volley
+import com.google.android.material.textfield.TextInputLayout
 import org.json.JSONException
 import org.json.JSONObject
-import java.security.Principal
-import kotlin.jvm.java
-
-private lateinit var correologin: EditText
-private lateinit var contralogin: EditText
-private lateinit var loginingresarbtn: Button
-private lateinit var registrologin: TextView
-private lateinit var recuperar: TextView
-
-private lateinit var dato: RequestQueue
 
 class MainActivity2 : AppCompatActivity() {
+    private lateinit var correologin: EditText
+    private lateinit var contralogin: EditText
+    private lateinit var dato: RequestQueue
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_main2)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.loginScroll)) { vista, insets ->
+            val espacio = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            vista.updatePadding(left = espacio.left, top = espacio.top, right = espacio.right, bottom = espacio.bottom)
             insets
         }
         correologin = findViewById(R.id.user_identificador)
         contralogin = findViewById(R.id.passlogin)
-        loginingresarbtn = findViewById(R.id.loginbtn)
-        registrologin = findViewById(R.id.registrarmebtn)
-        recuperar = findViewById(R.id.recuperarbtn)
+        val botonIngresar = findViewById<Button>(R.id.loginbtn)
+        val recuperar = findViewById<Button>(R.id.recuperarbtn)
+        val campoCorreo = findViewById<TextInputLayout>(R.id.loginCampoCorreo)
+        val campoContrasena = findViewById<TextInputLayout>(R.id.loginCampoContrasena)
         dato = Volley.newRequestQueue(this)
 
         fun validarEmail(email: String): Boolean {
@@ -72,8 +77,10 @@ class MainActivity2 : AppCompatActivity() {
                 .show()
         }
 
-        fun mostrarCargando(rol: String, token: String? = null, administra: Boolean = false, usuario: Int? = null)
-        {
+        fun mostrarCargando(
+            rol: String, token: String? = null, administra: Boolean = false,
+            usuario: Int? = null, nombre: String? = null
+        ) {
             val pDialog = SweetAlertDialog(this, SweetAlertDialog.PROGRESS_TYPE)
             pDialog.titleText = "Cargando..."
             pDialog.setCancelable(false)
@@ -81,7 +88,7 @@ class MainActivity2 : AppCompatActivity() {
             Handler(Looper.getMainLooper()).postDelayed({
                 if (isFinishing || isDestroyed) return@postDelayed
                 pDialog.dismissWithAnimation()
-                SesionUsuario.iniciar(rol, token, administra, usuario)
+                SesionUsuario.iniciar(rol, token, administra, usuario, nombre)
                 startActivity(Intent(this, Menuprincipal::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 })
@@ -89,49 +96,6 @@ class MainActivity2 : AppCompatActivity() {
             }, 3000) // 3000 milisegundos = 3 segundos
         }
 
-        fun contrasenavaciaError() {
-            SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
-                .setTitleText("Error")
-                .setContentText("La contraseña no puede estar vacia. ")
-                .setConfirmText("Cerrar")
-                .setConfirmClickListener { dialog ->
-                    dialog.dismissWithAnimation()
-                }
-                .show()
-        }
-
-        fun contrasenaInvalidaError() {
-            SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
-                .setTitleText("Error")
-                .setContentText("La contraseña debe al menos tener una mayuscula, una minuscula, un numero, un caracter especial, y una longitud minima de 8 caracteres.  ")
-                .setConfirmText("Cerrar")
-                .setConfirmClickListener { dialog ->
-                    dialog.dismissWithAnimation()
-                }
-                .show()
-        }
-
-        fun correovacioError() {
-            SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
-                .setTitleText("Error")
-                .setContentText("El correo no puede estar vacio. ")
-                .setConfirmText("Cerrar")
-                .setConfirmClickListener { dialog ->
-                    dialog.dismissWithAnimation()
-                }
-                .show()
-        }
-
-        fun correoinvalidoError() {
-            SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
-                .setTitleText("Error")
-                .setContentText("El correo no cumple con el formato. ")
-                .setConfirmText("Cerrar")
-                .setConfirmClickListener { dialog ->
-                    dialog.dismissWithAnimation()
-                }
-                .show()
-        }
         fun mostrarErrorEstado() {
             SweetAlertDialog(this, SweetAlertDialog.ERROR_TYPE)
                 .setTitleText("Error")
@@ -185,7 +149,8 @@ class MainActivity2 : AppCompatActivity() {
                     if (!isFinishing && !isDestroyed) {
                         mostrarCargando(
                             rol, respuesta.getString("token"), respuesta.optBoolean("administra"),
-                            respuesta.getInt("usuario")
+                            respuesta.getInt("usuario"),
+                            if (respuesta.isNull("nombre_completo")) null else respuesta.getString("nombre_completo")
                         )
                     }
                 }
@@ -216,69 +181,33 @@ class MainActivity2 : AppCompatActivity() {
 
 
 
-        loginingresarbtn.setOnClickListener {
-            var correcto = true
-        if(correologin.text.toString().trim().isNotEmpty() && contralogin.text.toString().trim().isNotEmpty() &&
-            validarEmail(correologin.text.toString().trim()) && validarContrasena(contralogin.text.toString().trim()) ){
-            consultarDatos(correologin.text.toString().trim(), contralogin.text.toString().trim())
-
+        correologin.doAfterTextChanged { campoCorreo.error = null }
+        contralogin.doAfterTextChanged { campoContrasena.error = null }
+        contralogin.setOnEditorActionListener { _, accion, _ ->
+            if (accion == EditorInfo.IME_ACTION_DONE) botonIngresar.performClick() else false
         }
 
-        if (correologin.text.toString().isEmpty()) {
-            correcto = false
-            correologin.setError("El correo no debe estar vacio. ")
-        }
-        else if (!validarEmail(correologin.text.toString().trim())) {
-            correcto = false
-            correologin.setError("El correo no cumple con el formato correcto.")
-
-        }
-
-         if (contralogin.text.toString().isEmpty()) {
-             correcto = false
-             contralogin.setError("La contraseña no puede estar vacia. ")
-         }
-
-         else if (!validarContrasena(contralogin.text.toString().trim())) {
-                correcto = false
-             contralogin.setError("La contraseña debe al menos tener una mayuscula, una minuscula, un numero, un caracter especial, y una longitud minima de 8 caracteres.  ")
+        botonIngresar.setOnClickListener {
+            val email = correologin.text.toString().trim()
+            val clave = contralogin.text.toString().trim()
+            campoCorreo.error = when {
+                email.isEmpty() -> getString(R.string.login_correo_obligatorio)
+                !validarEmail(email) -> getString(R.string.login_correo_invalido)
+                else -> null
             }
-
-            if (!correcto) {
-                if (correologin.text.toString().isEmpty()) {
-                    correovacioError()
-                }
-                else if (!validarEmail(correologin.text.toString().trim())) {
-                correoinvalidoError()}
-
-                else if (contralogin.text.toString().isEmpty()) {
-                    contrasenavaciaError()
-                }
-
-                else if (!validarContrasena(contralogin.text.toString().trim())) {
-                    contrasenaInvalidaError()
-                }
-
-
-                }
-
+            campoContrasena.error = when {
+                clave.isEmpty() -> getString(R.string.login_contrasena_obligatoria)
+                !validarContrasena(clave) -> getString(R.string.login_contrasena_invalida)
+                else -> null
             }
-
-
-        registrologin.setOnClickListener {
-            val intent = Intent(this, Registrarusuario::class.java).apply {
-                putExtra("origen", "login")
+            when {
+                campoCorreo.error != null -> correologin.requestFocus()
+                campoContrasena.error != null -> contralogin.requestFocus()
+                else -> consultarDatos(email, clave)
             }
-            startActivity(intent)
         }
-
-
         recuperar.setOnClickListener {
-            val intent = Intent(this, RecuperarContrasena::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, RecuperarContrasena::class.java))
         }
-
-
     }
-
 }

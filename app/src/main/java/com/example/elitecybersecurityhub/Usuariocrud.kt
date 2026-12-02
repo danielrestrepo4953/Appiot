@@ -10,10 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Button
 import android.widget.EditText
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import cn.pedant.SweetAlert.SweetAlertDialog
 import com.android.volley.Request
 import com.android.volley.RequestQueue
@@ -35,14 +32,8 @@ class Usuariocrud : AppCompatActivity() {
             finish()
             return
         }
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_usuariocrud)
+        mostrarPantallaAppiot(R.layout.activity_usuariocrud)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
 
         editarid = findViewById(R.id.idtext)
         editarNombre = findViewById(R.id.modnombre)
@@ -62,6 +53,24 @@ class Usuariocrud : AppCompatActivity() {
         editarNombre.setText(nombreusu)
         editarApellido.setText(apellidousu)
         editarCorreo.setText(emailusu)
+
+        findViewById<Button>(R.id.llaverosDelUsuario).setOnClickListener {
+            val correoServidor = ConexionDbHelper(this).use { helper ->
+                helper.readableDatabase.query(
+                    "USUARIOS", arrayOf("EMAIL_ORIGINAL", "SINCRONIZADO"), "ID = ?",
+                    arrayOf(idusu.toString()), null, null, null
+                ).use { cursor ->
+                    if (cursor.moveToFirst() && cursor.getInt(1) in listOf(1, 2)) {
+                        cursor.getString(0)?.takeIf { it.isNotBlank() } ?: emailusu
+                    } else null
+                }
+            }
+            if (SesionUsuario.tokenDepartamentos != null && !correoServidor.isNullOrBlank()) {
+                InventarioLlaveros.abrir(this, correoServidor)
+            } else {
+                mostrarAlertaError("Llaveros", "La cuenta debe estar sincronizada y tu sesión debe estar activa.")
+            }
+        }
 
         modificar.setOnClickListener {
             val nuevoNombre = editarNombre.text.toString().trim()
